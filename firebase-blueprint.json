@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile metadata scoped to the owner.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching document ID."
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional profile avatar URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "VideoRecord": {
+      "title": "VideoRecord",
+      "description": "Personal video library item metadata backed by StorageProvider.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Video display title."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional video notes or description."
+        },
+        "storageKey": {
+          "type": "string",
+          "description": "Local or cloud storage key for the video asset."
+        },
+        "thumbnailKey": {
+          "type": "string",
+          "description": "Optional storage key for the extracted frame thumbnail."
+        },
+        "fileSizeBytes": {
+          "type": "integer",
+          "description": "Video file size in bytes."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Video duration in milliseconds."
+        },
+        "format": {
+          "type": "string",
+          "enum": ["MP4", "WEBM", "MOV", "MKV", "OTHER"],
+          "description": "Container format."
+        },
+        "resolutionLabel": {
+          "type": "string",
+          "description": "Resolution badge such as 1080p or 4K."
+        },
+        "needsConversion": {
+          "type": "boolean",
+          "description": "Indicates MKV or browser-conversion-ready hook status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "description",
+        "storageKey",
+        "fileSizeBytes",
+        "durationMs",
+        "format",
+        "resolutionLabel",
+        "needsConversion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchHistoryEntry": {
+      "title": "WatchHistoryEntry",
+      "description": "Tracks playback position, completion, and last watched timestamp per video.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "videoId": {
+          "type": "string",
+          "description": "Referenced VideoRecord document ID."
+        },
+        "videoTitle": {
+          "type": "string",
+          "description": "Cached video title for fast history display."
+        },
+        "thumbnailKey": {
+          "type": "string",
+          "description": "Optional cached thumbnail storage key."
+        },
+        "playbackPositionMs": {
+          "type": "integer",
+          "description": "Last saved playback timestamp in milliseconds."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Total video duration in milliseconds."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether playback reached completion threshold."
+        },
+        "lastWatchedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "videoId",
+        "videoTitle",
+        "playbackPositionMs",
+        "durationMs",
+        "completed",
+        "lastWatchedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document owned strictly by {userId}."
+    },
+    "/users/{userId}/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoRecord" },
+      "description": "User-scoped personal video library items."
+    },
+    "/users/{userId}/watchHistory/{videoId}": {
+      "schema": { "$ref": "#/entities/WatchHistoryEntry" },
+      "description": "User-scoped watch history entries keyed by videoId."
+    }
+  }
+}

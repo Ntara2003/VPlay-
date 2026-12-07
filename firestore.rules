@@ -1,0 +1,184 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidFormat(fmt) {
+      return fmt in ['MP4', 'WEBM', 'MOV', 'MKV', 'OTHER'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.email is string &&
+             data.email.size() <= 254 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 100 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidVideoRecord(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 140 &&
+             data.description is string &&
+             data.description.size() <= 1000 &&
+             data.storageKey is string &&
+             data.storageKey.size() >= 1 &&
+             data.storageKey.size() <= 300 &&
+             (!('thumbnailKey' in data) || (data.thumbnailKey is string && data.thumbnailKey.size() <= 300)) &&
+             data.fileSizeBytes is int &&
+             data.fileSizeBytes >= 0 &&
+             data.fileSizeBytes <= 2147483648 &&
+             data.durationMs is int &&
+             data.durationMs >= 0 &&
+             data.durationMs <= 86400000 &&
+             data.format is string &&
+             isValidFormat(data.format) &&
+             data.resolutionLabel is string &&
+             data.resolutionLabel.size() <= 32 &&
+             data.needsConversion is bool &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidWatchHistory(data, userId, videoId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.videoId is string &&
+             data.videoId == videoId &&
+             data.videoTitle is string &&
+             data.videoTitle.size() >= 1 &&
+             data.videoTitle.size() <= 140 &&
+             (!('thumbnailKey' in data) || (data.thumbnailKey is string && data.thumbnailKey.size() <= 300)) &&
+             data.playbackPositionMs is int &&
+             data.playbackPositionMs >= 0 &&
+             data.playbackPositionMs <= 86400000 &&
+             data.durationMs is int &&
+             data.durationMs >= 0 &&
+             data.durationMs <= 86400000 &&
+             data.completed is bool &&
+             data.lastWatchedAt is timestamp &&
+             data.lastWatchedAt <= request.time &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'photoUrl', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoUrl', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /videos/{videoId} {
+        allow get: if isOwner(userId) && isValidId(videoId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(videoId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'description', 'storageKey',
+                           'fileSizeBytes', 'durationMs', 'format',
+                           'resolutionLabel', 'needsConversion', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'description', 'storageKey', 'thumbnailKey',
+                           'fileSizeBytes', 'durationMs', 'format',
+                           'resolutionLabel', 'needsConversion', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidVideoRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(videoId) &&
+                         isValidVideoRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().storageKey == existing().storageKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'description', 'thumbnailKey', 'needsConversion', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(videoId);
+      }
+
+      match /watchHistory/{videoId} {
+        allow get: if isOwner(userId) && isValidId(videoId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(videoId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'videoId', 'videoTitle', 'playbackPositionMs',
+                           'durationMs', 'completed', 'lastWatchedAt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'videoId', 'videoTitle', 'thumbnailKey', 'playbackPositionMs',
+                           'durationMs', 'completed', 'lastWatchedAt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidWatchHistory(incoming(), userId, videoId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(videoId) &&
+                         isValidWatchHistory(incoming(), userId, videoId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().videoId == existing().videoId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'videoTitle', 'thumbnailKey', 'playbackPositionMs',
+                           'durationMs', 'completed', 'lastWatchedAt', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(videoId);
+      }
+    }
+  }
+}

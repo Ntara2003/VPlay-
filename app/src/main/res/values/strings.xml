@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">VPlay</string>
+    <string name="tagline">Your personal video vault &amp; custom studio player</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_library">My Videos</string>
+    <string name="nav_history">Watched</string>
+    <string name="nav_upload">Upload</string>
+    <string name="nav_profile">Profile</string>
+    <string name="empty_library_title">Your vault is ready</string>
+    <string name="empty_library_subtitle">Import MP4, MOV, WebM, or MKV videos from your device to build your private library.</string>
+    <string name="mkv_compat_notice">MKV container detected. Plays natively in VPlay on Android; flagged conversion-ready for web/CDN distribution.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+</resources>

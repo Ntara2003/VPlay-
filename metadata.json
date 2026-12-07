@@ -1,0 +1,6 @@
+{
+  "name": "VPlay",
+  "description": "Personal video library, custom player, and watch history tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
